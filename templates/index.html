@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>HealthTrack | NutriMeta Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = { darkMode: "class", theme: { extend: { colors: { "primary": "#137fec" }, fontFamily: { "display": ["Manrope", "sans-serif"] } } } }
+    </script>
+</head>
+<body class="bg-[#f6f7f8] font-display text-slate-900 h-screen flex flex-col overflow-hidden text-sm">
+    <header class="flex flex-none items-center justify-between border-b border-slate-200 bg-white px-6 py-3 z-20">
+        <div class="flex items-center gap-3">
+            <div class="size-8 text-primary"><span class="material-symbols-outlined text-3xl">ecg_heart</span></div>
+            <h2 class="text-xl font-bold tracking-tight">HealthTrack</h2>
+        </div>
+        <div class="flex items-center gap-6">
+            <button class="text-slate-500"><span class="material-symbols-outlined">notifications</span></button>
+            <div class="rounded-full size-10 border-2 border-slate-100 bg-slate-200 flex items-center justify-center">
+                <span class="material-symbols-outlined text-slate-400">person</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 h-full overflow-hidden relative">
+        <aside class="w-[450px] flex-none bg-white border-r border-slate-200 h-full overflow-y-auto flex flex-col">
+            <div class="p-6 pb-2">
+                <div class="flex items-center gap-3 mb-1"><span class="material-symbols-outlined text-primary">assignment_ind</span><h3 class="text-lg font-bold">Medical Profile</h3></div>
+                <p class="text-slate-500 text-xs">Update your health metrics for accurate analysis.</p>
+            </div>
+            <form action="/" method="POST" id="mainForm" class="flex-1 px-6 py-4 space-y-4">
+                <input type="hidden" name="tab" id="tabInput" value="{{ d.tab }}">
+                <input type="hidden" name="action" id="actionInput" value="">
+                
+                <label class="flex flex-col"><span class="font-medium pb-1.5">Full Name</span><input class="form-input rounded-lg border-slate-200 bg-slate-50 h-11" name="name" type="text" placeholder="e.g. Alex Morgan" value="{{ d.name }}"/></label>
+                <div class="grid grid-cols-2 gap-4">
+                    <label class="flex flex-col"><span>Height (cm)</span><input class="form-input rounded-lg border-slate-200 h-11" name="height" type="number" placeholder="175" value="{{ d.height }}"/></label>
+                    <label class="flex flex-col"><span>Weight (kg)</span><input class="form-input rounded-lg border-slate-200 h-11" name="weight" type="number" placeholder="70" value="{{ d.weight }}"/></label>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <label class="flex flex-col"><span>Age</span><input class="form-input rounded-lg border-slate-200 h-11" name="age" type="number" placeholder="30" value="{{ d.age }}"/></label>
+                    <div class="flex flex-col"><span>Calculated BMI</span><div class="h-11 flex items-center px-4 rounded-lg bg-slate-100 border border-slate-200 text-primary font-bold">{{ d.bmi }}</div></div>
+                </div>
+                <label class="flex flex-col">
+                    <span>Current Blood Glucose Level</span>
+                    <input class="form-input rounded-lg {% if d.glucose_status == 'HIGH' %} border-rose-500 text-rose-500 {% else %} border-slate-200 {% endif %} h-11" name="sugar" type="number" placeholder="95" value="{{ d.sugar }}"/>
+                    {% if d.glucose_status == 'HIGH' %}<p class="text-[10px] text-rose-500 mt-1">Alert: High glucose level detected</p>{% endif %}
+                </label>
+                <label class="flex flex-col">
+                    <span>Diabetes Type</span>
+                    <select name="diabetes_type" class="form-select rounded-lg border-slate-200 h-11 bg-slate-50">
+                        <option value="none" {% if d.diabetes_type == 'none' %}selected{% endif %}>None</option>
+                        <option value="type1" {% if d.diabetes_type == 'type1' %}selected{% endif %}>Type 1 Diabetes</option>
+                        <option value="type2" {% if d.diabetes_type == 'type2' %}selected{% endif %}>Type 2 Diabetes</option>
+                        <option value="prediabetes" {% if d.diabetes_type == 'prediabetes' %}selected{% endif %}>Pre-Diabetes</option>
+                    </select>
+                </label>
+                <label class="flex flex-col"><span>Allergies & Conditions</span><textarea name="allergies" class="form-textarea rounded-lg border-slate-200 min-h-[80px] p-3 bg-slate-50" placeholder="List any allergies...">{{ d.allergies }}</textarea></label>
+                <button type="submit" class="group w-full flex items-center justify-center gap-2 bg-primary hover:bg-blue-600 text-white font-bold h-12 rounded-lg transition-all shadow-sm"><span class="material-symbols-outlined">calculate</span><span>Calculate</span></button>
+            </form>
+        </aside>
+
+        <main class="flex-1 bg-[#f6f7f8] flex flex-col h-full overflow-hidden">
+            <div class="px-8 border-b border-slate-200 bg-white/50 backdrop-blur-sm sticky top-0 z-10">
+                <div class="flex gap-8">
+                    <button onclick="setTab('monitoring')" class="py-4 font-medium {% if d.tab == 'monitoring' %} text-primary border-b-2 border-primary {% else %} text-slate-500 {% endif %}">Real-Time Monitoring</button>
+                    <button onclick="setTab('food')" class="py-4 font-medium {% if d.tab == 'food' %} text-primary border-b-2 border-primary {% else %} text-slate-500 {% endif %}">Smart Food Checker</button>
+                    <button onclick="setTab('reports')" class="py-4 font-medium {% if d.tab == 'reports' %} text-primary border-b-2 border-primary {% else %} text-slate-500 {% endif %}">Historical Reports & Compliance</button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-8">
+                {% if d.tab == 'monitoring' %}
+                    <div class="grid grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl border shadow-sm flex flex-col">
+                            <div class="flex justify-between mb-4"><span class="text-slate-500 uppercase text-[10px] font-bold tracking-wider">Glucose Level</span><span class="{% if d.glucose_status == 'HIGH' %} bg-rose-100 text-rose-700 {% else %} bg-green-100 text-green-700 {% endif %} text-[10px] font-bold px-2 py-1 rounded uppercase">{{ d.glucose_status }}</span></div>
+                            <div class="text-4xl font-black">{{ d.sugar if d.sugar else '0' }} <span class="text-xs font-normal text-slate-400">mg/dL</span></div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl border shadow-sm"><span class="text-slate-500 uppercase text-[10px] font-bold tracking-wider mb-4 block">Active Calories (TDEE)</span><div class="text-4xl font-black">{{ d.tdee }} <span class="text-xs font-normal text-slate-400">kcal</span></div></div>
+                        <div class="bg-white p-6 rounded-xl border shadow-sm"><span class="text-slate-500 uppercase text-[10px] font-bold tracking-wider mb-4 block">BMI Status</span><div class="text-4xl font-black text-primary">{{ d.bmi }}</div></div>
+                    </div>
+                    <div class="bg-white p-8 rounded-xl border shadow-sm space-y-8">
+                        <h3 class="text-lg font-bold">Daily Limits Remaining</h3>
+                        <div>
+                            <div class="flex justify-between mb-2 text-xs"><span>Your Remaining Carbohydrates</span><span class="font-bold">45g / {{ d.carb_limit }}g</span></div>
+                            <div class="w-full bg-slate-100 h-4 rounded-full overflow-hidden"><div class="bg-amber-400 h-full w-[82%]"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-2 text-xs"><span>Remaining Calories</span><span class="font-bold">620 / {{ d.tdee }} kcal</span></div>
+                            <div class="w-full bg-slate-100 h-4 rounded-full overflow-hidden"><div class="bg-emerald-500 h-full w-[71%]"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-2 text-xs"><span>Remaining Protein</span><span class="font-bold">28g / {{ d.protein_limit }}g</span></div>
+                            <div class="w-full bg-slate-100 h-4 rounded-full overflow-hidden"><div class="bg-primary h-full w-[80%]"></div></div>
+                        </div>
+                    </div>
+
+                {% elif d.tab == 'food' %}
+                    <div class="max-w-4xl mx-auto space-y-6">
+                        <div class="bg-white p-8 rounded-xl border shadow-sm">
+                            <h2 class="text-xl font-bold mb-6">Check Food Safety</h2>
+                            <form method="POST" action="/" class="flex gap-4">
+                                <input type="hidden" name="tab" value="food">
+                                <input type="hidden" name="name" value="{{ d.name }}"><input type="hidden" name="sugar" value="{{ d.sugar }}">
+                                <input type="hidden" name="height" value="{{ d.height }}"><input type="hidden" name="weight" value="{{ d.weight }}">
+                                <select name="food_choice" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 p-4 font-bold outline-none focus:ring-primary">
+                                    {% for f in foods %}<option value="{{ f }}" {% if d.selected_food and d.selected_food.food_name == f %} selected {% endif %}>{{ f }}</option>{% endfor %}
+                                </select>
+                                <button type="submit" class="bg-primary text-white px-10 rounded-xl font-bold">Analyze</button>
+                            </form>
+                        </div>
+                        {% if d.selected_food %}
+                            <div class="grid grid-cols-2 gap-8">
+                                <div class="bg-white p-8 rounded-xl border-2 {% if d.show_popup %} border-rose-500 {% else %} border-emerald-500 {% endif %} shadow-md">
+                                    <h3 class="text-lg font-bold mb-4">Risk Detection</h3>
+                                    <div class="p-4 bg-slate-50 rounded-xl flex justify-between"><span>GI Index</span><span class="font-bold">{{ d.selected_food.gi_index }}</span></div>
+                                    <p class="mt-4 font-bold {% if d.show_popup %} text-rose-500 {% else %} text-emerald-500 {% endif %}">Status: {% if d.show_popup %}High Risk!{% else %}Safe{% endif %}</p>
+                                </div>
+                                <div class="bg-white p-8 rounded-xl border shadow-sm"><h3 class="text-lg font-bold mb-4">Nutrition</h3><p>Carbs: <b>{{ d.selected_food.carbs }}g</b> | Protein: <b>{{ d.selected_food.protein }}g</b></p><p>Calories: <b>{{ d.selected_food.calories }} kcal</b></p></div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                {% elif d.tab == 'reports' %}
+                    <div class="max-w-6xl mx-auto space-y-8">
+                        <div class="grid grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-xl border shadow-sm flex justify-between items-center"><div><p class="text-xs text-slate-500">Diet Compliance</p><h3 class="text-2xl font-black">87%</h3></div><span class="material-symbols-outlined text-primary text-4xl">task_alt</span></div>
+                            <div class="bg-white p-6 rounded-xl border shadow-sm flex justify-between items-center"><div><p class="text-xs text-slate-500">Avg Glucose</p><h3 class="text-2xl font-black">112 mg/dL</h3></div><span class="material-symbols-outlined text-rose-500 text-4xl">bloodtype</span></div>
+                            <div class="bg-white p-6 rounded-xl border shadow-sm flex justify-between items-center"><div><p class="text-xs text-slate-500">High Risk Events</p><h3 class="text-2xl font-black">3</h3></div><span class="material-symbols-outlined text-amber-500 text-4xl">warning</span></div>
+                        </div>
+                        <div class="bg-white p-8 rounded-xl border shadow-sm h-80 relative overflow-hidden">
+                            <h3 class="font-bold mb-8">Compliance vs. Glucose Trends</h3>
+                            <svg class="absolute inset-0 w-full h-full p-12 opacity-80" viewBox="0 0 1000 100" preserveAspectRatio="none">
+                                <polyline fill="none" points="0,20 140,15 280,40 420,10 560,15 700,25 840,10 1000,5" stroke="#137fec" stroke-width="4" stroke-linejoin="round"></polyline>
+                                <polyline fill="none" points="0,60 140,55 280,65 420,50 560,45 700,55 840,48 1000,42" stroke="#f43f5e" stroke-width="4" stroke-linejoin="round"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    {% if d.show_popup %}
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[32px] shadow-2xl max-w-md w-full p-10 text-center relative">
+            <div class="size-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4 text-rose-600"><span class="material-symbols-outlined text-4xl">warning_amber</span></div>
+            <h3 class="text-2xl font-black text-slate-900 mb-2">Warning! High Risk</h3>
+            <p class="text-slate-500 text-xs leading-relaxed mb-8">This food has a high risk of triggering hyperglycemia because its GI is high (>70) and your current glucose is elevated (>180 mg/dL).</p>
+            <div class="bg-primary/5 border border-primary/10 rounded-2xl p-5 text-left mb-6 flex items-center gap-4">
+                <span class="text-3xl">🥦</span><div class="flex-1"><p class="text-sm font-bold">Cauliflower Rice</p><p class="text-[10px] text-slate-400">Alternative Suggestion (Low GI)</p></div>
+                <button class="bg-primary text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm shadow-primary/30">Select</button>
+            </div>
+            <button onclick="dismissPopup()" class="text-slate-400 font-bold uppercase text-[10px] hover:text-slate-600 tracking-widest transition-all">Dismiss and log anyway</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        function setTab(t) { document.getElementById('tabInput').value = t; document.getElementById('mainForm').submit(); }
+        function dismissPopup() { document.getElementById('actionInput').value = 'dismiss'; document.getElementById('mainForm').submit(); }
+    </script>
+</body>
+</html>
